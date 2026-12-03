@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SMART CALORIE TRACKER</title>
+<style>
+:root{--g:#16a34a;--gd:#15803d;--gl:#dcfce7;--bl:#e0f2fe;--t:#14301f;--m:#5b6b61}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(#f0fdf4,#fff 300px);color:var(--t)}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 16px;background:#fff;border-bottom:2px solid var(--gl)}
+.logo{font-weight:800;color:var(--gd);letter-spacing:.5px}nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+nav button,.chip{border:0;background:none;padding:10px 14px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer;color:var(--m)}
+nav button.on,.chip.on{background:var(--g);color:#fff}#dt{padding:8px;border:1px solid #bbf7d0;border-radius:10px;font:inherit}
+main{max-width:1000px;margin:auto;padding:16px}section{background:#fff;border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 2px 12px #16a34a1a}
+h2{margin:0 0 12px;color:var(--gd)}h3{margin:12px 0 6px}a{color:var(--gd)}
+.big{width:100%;padding:16px 18px;font-size:1.1rem;border:2px solid #bbf7d0;border-radius:14px;background:#f0f9ff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chip{background:var(--bl);padding:8px 12px;font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.card{position:relative;border:1px solid #d1fae5;border-radius:14px;padding:12px;cursor:pointer;background:#f7fef9;transition:.15s}.card:hover{transform:translateY(-2px);box-shadow:0 4px 14px #16a34a33}
+.em{font-size:1.8rem}.fv{position:absolute;right:8px;top:6px;border:0;background:none;font-size:1.4rem;cursor:pointer;color:#f59e0b}
+small,.note{color:var(--m)}.bd{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:99px;background:var(--bl);margin:2px 3px 0 0}.bd.e{background:#fef3c7}.bd.u{background:#ede9fe}
+.btn{background:var(--g);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer;margin:4px 4px 0 0}.btn.s{background:var(--bl);color:var(--t)}.btn.r{background:#fee2e2;color:#b91c1c}
+.meal{border-top:1px solid #e5e7eb;padding-top:6px}.meal h3{display:flex;justify-content:space-between;margin:8px 0}
+.it{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;align-items:center;padding:8px 0;animation:in .3s;transition:.2s}@keyframes in{from{opacity:0;transform:translateX(-12px)}}
+.q{display:flex;align-items:center;gap:6px}.ib,.q button{width:40px;height:40px;border:0;border-radius:10px;background:var(--gl);cursor:pointer;font-size:1.1rem}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;flex:1}.tile{background:var(--gl);border-radius:14px;padding:12px;text-align:center}.tile b{display:block;font-size:1.4rem}
+.sum{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-top:14px}.donut{width:120px;height:120px;border-radius:50%;position:relative}.donut:after{content:"";position:absolute;inset:24px;background:#fff;border-radius:50%}
+.mo{position:fixed;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px;z-index:20}.mo[hidden]{display:none}
+.md{background:#fff;border-radius:18px;padding:20px;max-width:460px;width:100%;max-height:92vh;overflow:auto}
+label{display:block;margin:10px 0 4px;font-weight:600}.md input,.md select,.f input{width:100%;padding:12px;border:1px solid #bbf7d0;border-radius:10px;font:inherit}.f input{margin:3px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#14532d;color:#fff;padding:12px 20px;border-radius:99px;opacity:0;transition:.3s;pointer-events:none;z-index:30}#toast.on{opacity:1}
+.sp{display:inline-block;width:14px;height:14px;border:2px solid var(--g);border-top-color:transparent;border-radius:50%;animation:r .7s linear infinite;vertical-align:-2px}@keyframes r{to{transform:rotate(360deg)}}
+.bars{display:flex;align-items:stretch;gap:3px;height:210px;overflow-x:auto}.bc{flex:1;min-width:16px;display:flex;flex-direction:column;align-items:center}.bw{flex:1;display:flex;align-items:flex-end;width:100%}.bar{width:100%;background:var(--g);border-radius:6px 6px 0 0;min-height:2px}.bc small{font-size:.65rem}
+@media(max-width:600px){.it{grid-template-columns:1fr auto auto auto}.it .nm{grid-column:1/-1}}
+</style></head><body>
+<header class="top"><div class="logo">🥗 SMART CALORIE TRACKER</div><nav id="nav"></nav><input type="date" id="dt" title="Ngày đang xem"></header>
+<main id="app"></main>
+<div id="mo" class="mo" hidden><div class="md" id="md"></div></div><div id="toast"></div>
+<script>
+const UN=['quả','bát','đĩa','cốc','thìa','phần'];
+// vi|en|nhóm|kcal|protein|carb|fat|quy đổi (đơn vị:gram, ml:tỷ trọng)|sống(s)/chín(c)|chế biến|1=ước tính
+const RAW=`Cơm trắng|Cooked white rice|ca,vn|130|2.7|28|0.3|bát:200,thìa:15|c|Nấu|0
+Cơm gạo lứt|Cooked brown rice|ca|123|2.7|26|1|bát:195|c|Nấu|0
+Gạo tẻ sống|White rice raw|ca|360|6.7|79|0.7|bát:180|s|-|0
+Xôi trắng|Sticky rice|ca,vn|169|3.5|37|0.3|bát:180|c|Đồ|1
+Cháo trắng|Plain rice porridge|ca,vn|50|1|11|0.1|bát:300|c|Nấu|1
+Yến mạch khô|Rolled oats dry|ca|389|17|66|7|phần:40,thìa:10|s|-|0
+Bánh mì ổ|Baguette bread|ca,vn|270|9|52|2|quả:80|c|Nướng|1
+Bánh mì sandwich|Sandwich bread slice|ca|265|9|49|3.2|quả:30|c|Nướng|0
+Ngô luộc|Boiled corn|ca|96|3.4|21|1.5|quả:150|c|Luộc|0
+Khoai lang luộc|Boiled sweet potato|ca|76|1.4|18|0.1|quả:130|c|Luộc|0
+Khoai tây luộc|Boiled potato|ca|87|1.9|20|0.1|quả:150|c|Luộc|0
+Thịt lợn nạc sống|Pork loin raw|th|143|21|0|6|đĩa:100|s|-|0
+Thịt ba chỉ sống|Pork belly raw|th|518|9.3|0|53|đĩa:100|s|-|0
+Thịt ba chỉ luộc|Boiled pork belly|th,vn|390|18|0|35|đĩa:100|c|Luộc|1
+Thịt bò nạc sống|Lean beef raw|th|137|21|0|5|đĩa:100|s|-|0
+Thịt bò nạc chín|Lean beef cooked|th|217|26|0|12|đĩa:100|c|Áp chảo|1
+Ức gà sống|Chicken breast raw|th|120|22.5|0|2.6|quả:170|s|-|0
+Ức gà luộc|Boiled chicken breast|th|165|31|0|3.6|quả:120|c|Luộc|0
+Đùi gà nướng có da|Roast chicken thigh|th|229|24|0|14|quả:90|c|Nướng|1
+Vịt quay|Roast duck|th,vn|337|19|0|28|đĩa:100|c|Quay|1
+Giò lụa|Vietnamese pork roll|th,vn|136|16|0|8|đĩa:100|c|Hấp|1
+Xúc xích|Sausage|th,fa|301|12|2|27|quả:50|c|-|1
+Cá hồi sống|Salmon raw|hs|208|20|0|13|đĩa:100|s|-|0
+Cá hồi nướng|Baked salmon|hs|206|22|0|12|đĩa:100|c|Nướng|0
+Cá thu sống|Mackerel raw|hs|205|19|0|14|đĩa:100|s|-|0
+Cá tra sống|Pangasius raw|hs|90|15|0|3|đĩa:100|s|-|1
+Cá rô phi sống|Tilapia raw|hs|96|20|0|1.7|đĩa:100|s|-|0
+Cá ngừ hộp nước|Canned tuna in water|hs|116|26|0|0.8|phần:100|c|-|0
+Tôm sống|Shrimp raw|hs|85|20|0.2|0.5|phần:100|s|-|0
+Tôm luộc|Boiled shrimp|hs|99|24|0.2|0.3|phần:100|c|Luộc|0
+Mực sống|Squid raw|hs|92|15.6|3|1.4|phần:100|s|-|0
+Cá kho|Braised fish|hs,vn|180|20|5|9|phần:100|c|Kho|1
+Trứng gà sống|Raw egg|tr|143|12.6|0.7|9.5|quả:50|s|-|0
+Trứng gà luộc|Boiled egg|tr|155|13|1.1|11|quả:50|c|Luộc|0
+Trứng ốp la|Fried egg|tr|196|13.6|0.8|15|quả:46|c|Chiên|0
+Trứng vịt luộc|Boiled duck egg|tr|185|12.8|1.5|13.8|quả:70|c|Luộc|1
+Trứng cút|Quail egg|tr|158|13|0.4|11|quả:9|s|-|0
+Rau muống luộc|Boiled water spinach|ra,vn|20|2.5|3|0.2|đĩa:100|c|Luộc|1
+Rau muống xào tỏi|Stir-fried water spinach|ra,vn|65|2.5|4|4.5|đĩa:150|c|Xào|1
+Cải thìa|Bok choy|ra|13|1.5|2.2|0.2|phần:100|s|-|0
+Cà chua|Tomato|ra|18|0.9|3.9|0.2|quả:120|s|-|0
+Dưa chuột|Cucumber|ra|15|0.7|3.6|0.1|quả:200|s|-|0
+Cà rốt|Carrot|ra|41|0.9|9.6|0.2|quả:60|s|-|0
+Súp lơ xanh|Broccoli|ra|34|2.8|6.6|0.4|phần:100|s|-|0
+Bắp cải|Cabbage|ra|25|1.3|5.8|0.1|phần:100|s|-|0
+Xà lách|Lettuce|ra|15|1.4|2.9|0.2|phần:50|s|-|0
+Bí đỏ|Pumpkin|ra|26|1|6.5|0.1|phần:100|s|-|0
+Đậu cô ve|Green beans|ra|31|1.8|7|0.2|phần:100|s|-|0
+Hành tây|Onion|ra|40|1.1|9.3|0.1|quả:110|s|-|0
+Chuối|Banana|tc|89|1.1|22.8|0.3|quả:120
+Táo|Apple|tc|52|0.3|13.8|0.2|quả:180
+Cam|Orange|tc|47|0.9|11.8|0.1|quả:150
+Xoài|Mango|tc|60|0.8|15|0.4|quả:200
+Dưa hấu|Watermelon|tc|30|0.6|7.6|0.2|phần:200
+Thanh long|Dragon fruit|tc|60|1.2|13|0|quả:300|-|-|1
+Đu đủ|Papaya|tc|43|0.5|11|0.3|phần:150
+Dứa|Pineapple|tc|50|0.5|13|0.1|phần:150
+Nho|Grapes|tc|69|0.7|18|0.2|phần:100
+Bơ|Avocado|tc|160|2|8.5|14.7|quả:150
+Ổi|Guava|tc|68|2.6|14|1|quả:100
+Vải|Lychee|tc|66|0.8|16.5|0.4|phần:100
+Dâu tây|Strawberry|tc|32|0.7|7.7|0.3|phần:100
+Sầu riêng|Durian|tc|147|1.5|27|5|phần:100
+Sữa tươi nguyên kem|Whole milk|su|61|3.2|4.8|3.3|ml:1.03,cốc:240
+Sữa tươi tách béo|Skim milk|su|34|3.4|5|0.1|ml:1.03,cốc:245
+Sữa đậu nành|Soy milk|su,do|54|3.3|6.3|1.8|ml:1.03,cốc:240
+Sữa chua không đường|Plain yogurt|su|61|3.5|4.7|3.3|phần:100
+Sữa chua có đường|Sweetened yogurt|su|85|3|15|1.5|phần:100|-|-|1
+Phô mai cheddar|Cheddar cheese|su|403|25|1.3|33|phần:20
+Bơ lạt|Butter|su|717|0.9|0.1|81|thìa:14
+Sữa đặc có đường|Condensed milk|su|321|7.9|54|8.7|thìa:20
+Phở bò tái|Pho with rare beef|bu,vn|75|5|9|2|bát:550|c|Nấu|1
+Phở bò chín|Pho with brisket|bu,vn|85|6|9|2.5|bát:550|c|Nấu|1
+Phở bò viên|Pho with beef balls|bu,vn|82|5|10|2.5|bát:550|c|Nấu|1
+Phở bò đặc biệt|Special pho beef|bu,vn|95|7|9|3.5|bát:650|c|Nấu|1
+Phở gà|Chicken pho|bu,vn|70|5|9|1.5|bát:550|c|Nấu|1
+Bún bò Huế|Hue beef noodle soup|bu,vn|80|5|9|2.8|bát:600|c|Nấu|1
+Bún riêu|Crab noodle soup|bu,vn|65|4|8|1.8|bát:550|c|Nấu|1
+Bún chả|Grilled pork noodles|bu,vn|140|9|14|5|phần:400|c|Nướng|1
+Bún tươi|Fresh rice vermicelli|bu|110|1.7|25|0.1|bát:150|c|Luộc|1
+Hủ tiếu|Hu tieu noodle soup|bu,vn|90|5|13|2|bát:500|c|Nấu|1
+Mì gói khô|Instant noodles dry|bu,fa|440|9|60|18|phần:75|s|-|1
+Mì ý nấu chín|Cooked spaghetti|bu,qt|158|5.8|31|0.9|đĩa:200|c|Luộc|0
+Miến nấu chín|Cooked glass noodles|bu|90|0.1|22|0|bát:200|c|Luộc|1
+Đậu phụ|Tofu|da|76|8|1.9|4.8|quả:100
+Đậu phụ chiên|Fried tofu|da,vn|270|17|10|20|quả:30|c|Chiên|1
+Đậu đen nấu chín|Cooked black beans|da|132|8.9|23.7|0.5|bát:170|c|Nấu|0
+Đậu xanh khô|Mung beans dry|da|347|24|63|1.2|thìa:15|s|-|0
+Lạc rang|Roasted peanuts|da|585|24|21|50|phần:30|c|Rang|0
+Hạnh nhân|Almonds|da|579|21|22|50|phần:28
+Hạt điều|Cashews|da|553|18|30|44|phần:28
+Óc chó|Walnuts|da|654|15|14|65|phần:28
+Hạt chia|Chia seeds|da|486|17|42|31|thìa:12
+Nước lọc|Water|do|0|0|0|0|ml:1,cốc:250
+Cà phê đen|Black coffee|do|1|0.1|0|0|ml:1,cốc:240
+Cà phê sữa đá|Vietnamese milk coffee|do,vn|70|1.2|12|2|ml:1.03,cốc:250|-|Pha|1
+Trà xanh không đường|Unsweetened green tea|do|1|0|0.2|0|ml:1,cốc:240
+Trà sữa trân châu|Bubble tea|do|85|1|18|1.5|ml:1.03,cốc:500|-|Pha|1
+Nước cam vắt|Orange juice|do|45|0.7|10.4|0.2|ml:1.04,cốc:250
+Cola|Cola soda|do|42|0|10.6|0|ml:1.04,cốc:330
+Bia|Beer|do|43|0.5|3.6|0|ml:1.01,cốc:330
+Nước mía|Sugarcane juice|do,vn|72|0.2|18|0|ml:1.05,cốc:300|-|Ép|1
+Nước dừa|Coconut water|do|19|0.7|3.7|0.2|ml:1.02,cốc:240
+Sô cô la đen|Dark chocolate|bk|598|7.8|46|43|phần:25
+Bánh quy|Butter cookies|bk|480|5|65|22|quả:10|-|-|1
+Kẹo cứng|Hard candy|bk|394|0|98|0.2|quả:4
+Kem vani|Vanilla ice cream|bk|207|3.5|23.6|11|phần:70
+Chè đậu xanh|Mung bean sweet soup|bk,vn|100|2|20|1.5|bát:250|c|Nấu|1
+Bánh flan|Flan caramel|bk,vn|145|4|22|4|quả:100|c|Hấp|1
+Đường trắng|White sugar|bk|387|0|100|0|thìa:4
+Khoai tây chiên|French fries|fa|312|3.4|41|15|phần:117|c|Chiên|0
+Gà rán|Fried chicken|fa,th|246|19|10|14|quả:100|c|Chiên|1
+Pizza phô mai|Cheese pizza slice|fa,qt|266|11|33|10|quả:107|c|Nướng|0
+Hamburger|Hamburger|fa,qt|260|13|24|12|quả:150|c|-|1
+Bánh bao nhân thịt|Steamed pork bun|fa,vn|230|8|38|5|quả:120|c|Hấp|1
+Gỏi cuốn|Fresh spring roll|vn|110|6|15|2.5|quả:60|c|-|1
+Chả giò|Fried spring roll|vn|260|8|22|15|quả:35|c|Chiên|1
+Cơm tấm sườn|Broken rice pork chop|vn|170|8|22|6|đĩa:350|c|Nướng|1
+Bánh xèo|Vietnamese pancake|vn|200|7|18|11|quả:150|c|Chiên|1
+Canh chua cá|Sour fish soup|vn|30|3|3|0.8|bát:300|c|Nấu|1
+Thịt kho trứng|Braised pork and eggs|vn|230|14|5|17|phần:150|c|Kho|1
+Bánh cuốn|Steamed rice rolls|vn|135|4|26|1.5|đĩa:150|c|Hấp|1
+Cơm chiên|Fried rice|vn,qt|180|4|25|7|đĩa:250|c|Chiên|1
+Sushi cuộn|Sushi roll|qt|145|4|28|1|quả:30|c|-|1
+Bánh kếp|Pancake|qt|227|6|28|10|quả:75|c|Chiên|1`;
+const SRC='Bảng tham khảo tích hợp (xấp xỉ, theo USDA FDC / Viện Dinh dưỡng)';
+const DB=RAW.split('\n').map((l,i)=>{const a=l.split('|'),u={};(a[7]||'').split(',').forEach(x=>{const [k,v]=x.split(':');if(k)u[k]=+v});return{id:'L'+i,vi:a[0],en:a[1],cat:a[2].split(','),k:+a[3],p:+a[4],c:+a[5],f:+a[6],u,st:a[8]||'-',me:a[9]||'-',src:SRC,status:a[10]=='1'?'est':'ref'}});
+const ST={off:'CSDL chính thức',lab:'Nhãn sản phẩm',ref:'Dữ liệu tham khảo',est:'Dữ liệu ước tính',usr:'Người dùng tự nhập'},SS={s:'Sống',c:'Chín','-':'—'};
+const M=[['b','Bữa sáng','🌅'],['l','Bữa trưa','☀️'],['d','Bữa tối','🌙'],['s','Bữa phụ','🍎']];
+const PG=[['home','Trang chủ'],['calc','Tính calo'],['diary','Nhật ký ăn uống'],['stats','Thống kê'],['set','Cài đặt']];
+const CATS=[['all','Tất cả'],['ca','Cơm, gạo, ngũ cốc'],['th','Thịt lợn, bò, gà'],['hs','Cá và hải sản'],['tr','Trứng'],['ra','Rau xanh'],['tc','Trái cây'],['su','Sữa & sản phẩm từ sữa'],['bu','Bún, phở, mì, miến'],['da','Đậu và hạt'],['do','Đồ uống'],['bk','Bánh kẹo'],['fa','Đồ ăn nhanh'],['vn','Món ăn Việt Nam'],['qt','Món ăn quốc tế'],['fav','★ Yêu thích']];
+const EM={ca:'🍚',th:'🥩',hs:'🐟',tr:'🥚',ra:'🥬',tc:'🍎',su:'🥛',bu:'🍜',da:'🥜',do:'🥤',bk:'🍰',fa:'🍟',vn:'🍲',qt:'🌍',on:'🏷️',custom:'✏️'};
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nz=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d');
+const fmt=(x,d=1)=>(+x||0).toLocaleString('vi-VN',{maximumFractionDigits:d});
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const def=()=>({log:{},fav:{},rec:[],custom:[],key:'',online:true});
+let D;try{D=Object.assign(def(),JSON.parse(localStorage.getItem('sct')))}catch(e){D=def()}
+let vd=ds(new Date()),page='home',cat='all',q='',sr=7,rid=0,tm,cur,lastMeal=null;
+const FOODS={};[...DB,...D.custom,...Object.values(D.fav),...D.rec].forEach(f=>FOODS[f.id]=f);
+const save=()=>{try{localStorage.setItem('sct',JSON.stringify(D))}catch(e){toast('Không lưu được dữ liệu vào trình duyệt')}};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2300)}
+const dayList=()=>D.log[vd]||[];
+const sumOf=l=>l.reduce((a,e)=>{const m=e.g/100;a.k+=e.k*m;a.p+=e.p*m;a.c+=e.c*m;a.f+=e.f*m;return a},{k:0,p:0,c:0,f:0});
+const card=f=>`<div class="card" data-a="open" data-id="${esc(f.id)}"><button class="fv" data-a="fav" data-id="${esc(f.id)}" title="Yêu thích">${D.fav[f.id]?'★':'☆'}</button><div class="em">${EM[f.cat[0]]||'🍽️'}</div><b>${esc(f.vi)}</b><br><small>${esc(f.en)}</small><div><b>${fmt(f.k,0)}</b> kcal/100g</div><small>P ${fmt(f.p)} · C ${fmt(f.c)} · F ${fmt(f.f)}</small><div><span class="bd${f.status=='est'?' e':f.status=='usr'?' u':''}">${ST[f.status]}</span>${f.st!='-'?`<span class="bd">${SS[f.st]}</span>`:''}</div><small>${esc(f.src)}</small></div>`;
+function itemHTML(e){const m=e.g/100;return`<div class="it" data-id="${e.id}"><div class="nm"><b>${esc(e.name)}</b> <small>${SS[e.st]!='—'?SS[e.st]+' · ':''}${ST[e.status]}</small></div><div class="q"><button data-a="dec" data-id="${e.id}">−</button><span>${fmt(e.g)}g</span><button data-a="inc" data-id="${e.id}">+</button></div><div><b>${fmt(e.k*m,0)} kcal</b><br><small>P ${fmt(e.p*m)} · C ${fmt(e.c*m)} · F ${fmt(e.f*m)}</small></div><button class="ib" data-a="edit" data-id="${e.id}" title="Sửa">✏️</button><button class="ib" data-a="del" data-id="${e.id}" title="Xóa">🗑</button></div>`}
+const diaryHTML=()=>M.map(([m,n,i])=>{const l=dayList().filter(e=>e.meal==m);return`<div class="meal"><h3><span>${i} ${n}</span><span>${fmt(sumOf(l).k,0)} kcal</span></h3>${l.map(itemHTML).join('')||'<p class="note">Chưa có món nào.</p>'}</div>`}).join('');
+function sumHTML(){const t=sumOf(dayList()),pk=t.p*4,ck=t.c*4,fk=t.f*9,s=pk+ck+fk,a=pk/s*100,b=a+ck/s*100,bg=s?`conic-gradient(#16a34a 0 ${a}%,#38bdf8 ${a}% ${b}%,#f59e0b ${b}% 100%)`:'#e5e7eb';
+return`<div class="sum"><div class="tiles"><div class="tile"><b>${fmt(t.k,0)}</b>kcal</div><div class="tile"><b>${fmt(t.p)}g</b>Protein</div><div class="tile"><b>${fmt(t.c)}g</b>Carbohydrate</div><div class="tile"><b>${fmt(t.f)}g</b>Chất béo</div></div><div class="donut" style="background:${bg}"></div><small>🟩 Protein ${s?fmt(a,0):0}%<br>🟦 Carb ${s?fmt(b-a,0):0}%<br>🟧 Béo ${s?fmt(100-b,0):0}%<br>(tỷ lệ năng lượng)</small></div><p class="note">Số liệu chỉ mang tính tham khảo, không phải giá trị chính xác tuyệt đối.</p>`}
+const selHTML=()=>`<h2>📋 Danh sách thực phẩm đã chọn</h2>${diaryHTML()}${sumHTML()}<button class="btn s" data-a="today">🆕 Đặt lại ngày mới</button><button class="btn r" data-a="clearday">🗑 Xóa toàn bộ bữa ăn</button>`;
+const quick=()=>{const l=[...Object.values(D.fav),...D.rec.filter(r=>!D.fav[r.id])].slice(0,12);return`<section><h2>⭐ Yêu thích &amp; gần đây</h2>${l.length?`<div class="grid">${l.map(card).join('')}</div>`:'<p class="note">Chưa có món nào. Hãy thử tìm kiếm ở tab "Tính calo".</p>'}</section>`};
+function statsHTML(){const days=[];for(let i=sr-1;i>=0;i--){const d=new Date(vd+'T00:00:00');d.setDate(d.getDate()-i);const k=ds(d);days.push([k,sumOf(D.log[k]||[])])}
+const mx=Math.max(1,...days.map(x=>x[1].k)),lg=days.filter(x=>x[1].k>0),avg=lg.length?lg.reduce((a,x)=>a+x[1].k,0)/lg.length:0;
+return`<section><h2>📈 Thống kê calo</h2><button class="btn${sr==7?'':' s'}" data-a="sr" data-id="7">7 ngày</button><button class="btn${sr==30?'':' s'}" data-a="sr" data-id="30">30 ngày</button><p>Trung bình (ngày có ghi nhật ký): <b>${fmt(avg,0)} kcal</b> · ${lg.length}/${sr} ngày có dữ liệu · kết thúc ở ngày ${vd.split('-').reverse().join('/')}</p><div class="bars">${days.map(([k,t])=>`<div class="bc" title="${k}: ${fmt(t.k,0)} kcal"><div class="bw"><div class="bar" style="height:${t.k/mx*100}%"></div></div><small>${k.slice(8)}</small></div>`).join('')}</div></section>`}
+function render(){$('#nav').innerHTML=PG.map(([k,n])=>`<button data-a="go" data-id="${k}" class="${page==k?'on':''}">${n}</button>`).join('');$('#dt').value=vd;
+const A=$('#app'),dd=vd.split('-').reverse().join('/');
+if(page=='home')A.innerHTML=`<section><h2>📊 Tổng quan dinh dưỡng ngày ${dd}</h2>${sumHTML()}</section><section><h2>🍽️ Theo bữa</h2>${M.map(([m,n,i])=>`<p>${i} <b>${n}</b>: ${fmt(sumOf(dayList().filter(e=>e.meal==m)).k,0)} kcal</p>`).join('')}<button class="btn" data-a="go" data-id="calc">➕ Thêm món ăn</button></section>${quick()}<p class="note">💾 Dữ liệu được lưu trên trình duyệt (LocalStorage) và có thể mất nếu bạn xóa dữ liệu trình duyệt. Hãy xuất file ở mục Cài đặt để sao lưu.</p>`;
+else if(page=='calc'){A.innerHTML=`<section><h2>🔍 Tìm thực phẩm</h2><input id="q" class="big" autocomplete="off" placeholder="Tìm món ăn (VD: phở bò, chicken breast, mã vạch)…" value="${esc(q)}"><div class="chips">${CATS.map(([k,n])=>`<button class="chip${cat==k?' on':''}" data-a="cat" data-id="${k}">${n}</button>`).join('')}</div><div id="res" class="grid"></div><div id="onl"></div></section><section id="sel">${selHTML()}</section>`;showLocal()}
+else if(page=='diary')A.innerHTML=`<section>${selHTML().replace('📋 Danh sách thực phẩm đã chọn','📒 Nhật ký ăn uống ngày '+dd)}</section>`;
+else if(page=='stats')A.innerHTML=statsHTML();
+else A.innerHTML=`<section><h2>⚙️ Cài đặt</h2><h3>🌐 Tra cứu trực tuyến</h3><label style="font-weight:400"><input type="checkbox" id="on" ${D.online?'checked':''}> Bật tra cứu Open Food Facts (không cần key) và USDA (cần key)</label><p>API key USDA FoodData Central (đăng ký miễn phí tại fdc.nal.usda.gov):</p><div class="row f"><input id="key" style="flex:1" value="${esc(D.key)}" placeholder="Dán API key của bạn"><button class="btn" data-a="savekey">Lưu</button></div><p class="note">⚠️ Key được dùng trực tiếp trên trình duyệt và lưu trong LocalStorage, không bảo mật như khi dùng backend. Nếu API bị chặn (CORS/giới hạn), ứng dụng dùng dữ liệu có sẵn hoặc bạn nhập thủ công bên dưới.</p><h3>✏️ Thêm thực phẩm thủ công</h3><div class="f"><input id="cn" placeholder="Tên món"><input id="ck" type="number" placeholder="kcal / 100g"><input id="cp" type="number" placeholder="Protein / 100g (g)"><input id="cc" type="number" placeholder="Carbohydrate / 100g (g)"><input id="cf" type="number" placeholder="Chất béo / 100g (g)"><input id="cg" type="number" placeholder="Gram / 1 khẩu phần (tùy chọn)"></div><button class="btn" data-a="addcustom">Thêm món</button><h3>💾 Dữ liệu</h3><button class="btn s" data-a="csv">⬇️ Xuất CSV</button><button class="btn s" data-a="json">⬇️ Xuất JSON</button><button class="btn r" data-a="clearall">🗑 Xóa toàn bộ dữ liệu</button><p class="note">Dữ liệu lưu trên trình duyệt này, có thể mất khi bạn xóa dữ liệu trình duyệt.</p></section>`}
+function refresh(){save();if(page=='calc')$('#sel').innerHTML=selHTML();else render()}
+function showLocal(){const tk=nz(q).split(/\s+/).filter(Boolean);let l=cat=='fav'?Object.values(D.fav):[...D.custom,...DB];if(cat!='all'&&cat!='fav')l=l.filter(f=>f.cat.includes(cat));if(tk.length)l=l.filter(f=>{const h=nz(f.vi+' '+f.en);return tk.every(t=>h.includes(t))});
+$('#res').innerHTML=l.length?l.slice(0,tk.length?60:24).map(card).join(''):`<p class="note">Không tìm thấy "${esc(q)}" trong dữ liệu có sẵn.</p>`}
+async function jf(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}catch(e){throw new Error(e.name=='AbortError'?'hết thời gian chờ':e.message)}finally{clearTimeout(t)}}
+const stOf=s=>/raw|uncooked/i.test(s)?'s':/cook|boil|roast|fri|bak|grill|steam/i.test(s)?'c':'-';
+function offF(p){const n=p.nutriments||{};let k=n['energy-kcal_100g'];if(k==null&&n.energy_100g!=null)k=n.energy_100g/4.184;if(k==null||!p.product_name)return null;return{id:'O'+p.code,vi:p.product_name,en:p.brands||'',cat:['on'],k:+k,p:+n.proteins_100g||0,c:+n.carbohydrates_100g||0,f:+n.fat_100g||0,u:{},st:'-',me:'-',src:'Open Food Facts (nhãn sản phẩm)',status:'lab',date:p.last_modified_t?ds(new Date(p.last_modified_t*1000)):''}}
+const OF='fields=code,product_name,brands,nutriments,last_modified_t';
+const offSearch=async s=>((await jf('https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=8&'+OF+'&search_terms='+encodeURIComponent(s))).products||[]).map(offF).filter(Boolean);
+const offCode=async s=>{const j=await jf('https://world.openfoodfacts.org/api/v2/product/'+s+'.json?'+OF);return j.product?[offF(j.product)].filter(Boolean):[]};
+const usda=async s=>((await jf('https://api.nal.usda.gov/fdc/v1/foods/search?pageSize=8&api_key='+encodeURIComponent(D.key)+'&query='+encodeURIComponent(s))).foods||[]).map(x=>{const g=n=>(x.foodNutrients.find(y=>y.nutrientNumber==n)||{}).value,k=g('208')??g('957')??g('958');if(k==null)return null;return{id:'U'+x.fdcId,vi:x.description,en:x.brandOwner||x.dataType,cat:['on'],k:+k,p:+g('203')||0,c:+g('205')||0,f:+g('204')||0,u:{},st:stOf(x.description),me:'-',src:'USDA FoodData Central ('+x.dataType+')',status:x.dataType=='Branded'?'lab':'off',date:x.publishedDate||''}}).filter(Boolean);
+async function online(){const b=$('#onl');if(!b)return;const s=q.trim();if(s.length<2||cat=='fav'||!D.online){b.innerHTML='';return}
+if(!navigator.onLine){b.innerHTML='<p class="note">📴 Đang ngoại tuyến – đang dùng dữ liệu có sẵn.</p>';return}
+const id=++rid;b.innerHTML='<p class="note"><span class="sp"></span> Đang tra cứu Open Food Facts'+(D.key?' và USDA':'')+'…</p>';
+const jobs=[[/^\d{8,14}$/.test(s)?offCode(s):offSearch(s),'Open Food Facts']];if(D.key)jobs.push([usda(s),'USDA']);
+const rs=await Promise.allSettled(jobs.map(j=>j[0]));if(id!==rid)return;const out=[],er=[];
+rs.forEach((r,i)=>r.status=='fulfilled'?out.push(...r.value):er.push(jobs[i][1]+': '+r.reason.message));out.forEach(f=>FOODS[f.id]=f);
+b.innerHTML=(out.length?`<h3>🌐 Kết quả trực tuyến</h3><div class="grid">${out.map(card).join('')}</div>`:'')+(er.length?`<p class="note">⚠️ Không tra cứu được (${esc(er.join('; '))}). Có thể do mất mạng, bị chặn CORS hoặc giới hạn của nhà cung cấp. Bạn vẫn dùng được dữ liệu có sẵn hoặc <a href="#" data-a="go" data-id="set">nhập thủ công</a>.</p>`:'')+(!D.key?'<p class="note">ℹ️ Nhập API key USDA trong Cài đặt để tra thêm USDA FoodData Central.</p>':'');
+if(!out.length&&!er.length&&!$('#res .card'))toast('Không tìm thấy món ăn')}
+function units(f){const o=[['g',1],['kg',1000]];if(f.u.ml)o.push(['ml',f.u.ml],['l',1000*f.u.ml]);UN.forEach(k=>{if(f.u[k])o.push([k,f.u[k]])});return o}
+function openM(id){const f=FOODS[id];if(!f)return;cur=f;const us=units(f),d=us.find(u=>UN.includes(u[0]))||us[0],h=new Date().getHours(),dm=lastMeal||(h<10?'b':h<15?'l':h<21?'d':'s');
+$('#md').innerHTML=`<div class="row"><h2 style="flex:1;margin:0">${EM[f.cat[0]]||'🍽️'} ${esc(f.vi)}</h2><button class="ib" data-a="close">✕</button></div><small>${esc(f.en)}</small><p><b>${fmt(f.k,0)} kcal</b>/100g · P ${fmt(f.p)} · C ${fmt(f.c)} · F ${fmt(f.f)}</p><p><span class="bd">${ST[f.status]}</span><span class="bd">${SS[f.st]}</span><span class="bd">Chế biến: ${esc(f.me)}</span></p><small>Nguồn: ${esc(f.src)}${f.date?' · cập nhật '+esc(f.date):''}. Giá trị tham khảo, không phải chính xác tuyệt đối.</small>
+<div class="row"><div style="flex:1"><label>Số lượng</label><input id="mq" type="number" min="0" step="any" value="${d[0]=='g'?100:1}"></div><div style="flex:1"><label>Đơn vị</label><select id="mu">${us.map(u=>`<option value="${u[0]}" data-m="${u[1]}"${u===d?' selected':''}>${u[0]=='l'?'lít':u[0]}${UN.includes(u[0])?` (≈${fmt(u[1],0)}g)`:''}</option>`).join('')}</select></div></div><label>Khối lượng quy đổi (g) – có thể sửa</label><input id="mg" type="number" min="0" step="any"><label>Thêm vào</label><select id="mm">${M.map(([m,n])=>`<option value="${m}"${m==dm?' selected':''}>${n}</option>`).join('')}</select><div class="tiles" id="pv" style="margin:12px 0"></div><button class="btn" style="width:100%" data-a="add">➕ Thêm vào danh sách</button>`;
+$('#mo').hidden=false;updM()}
+function updM(g){const m=+$('#mu').selectedOptions[0].dataset.m;if(!g)$('#mg').value=+(+$('#mq').value*m).toFixed(1);const w=+$('#mg').value||0;$('#pv').innerHTML=[['kcal',cur.k],['Protein',cur.p],['Carb',cur.c],['Fat',cur.f]].map(([n,v],i)=>`<div class="tile"><b>${fmt(v*w/100,i?1:0)}</b>${n}</div>`).join('')}
+const dl=(n,t,y)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:y}));a.download=n;a.click()};
+document.addEventListener('input',e=>{const i=e.target.id;if(i=='q'){q=e.target.value;rid++;showLocal();clearTimeout(tm);tm=setTimeout(online,600)}else if(i=='mq'||i=='mu')updM();else if(i=='mg')updM(1)});
+document.addEventListener('change',e=>{if(e.target.id=='mu')updM();if(e.target.id=='on'){D.online=e.target.checked;save()}if(e.target.id=='dt'){vd=e.target.value||ds(new Date());render()}});
+document.addEventListener('click',ev=>{if(ev.target.id=='mo'){$('#mo').hidden=true;return}const t=ev.target.closest('[data-a]');if(!t)return;ev.preventDefault();const a=t.dataset.a,id=t.dataset.id,e=dayList().find(x=>x.id==id);
+switch(a){
+case'go':page=id;render();scrollTo(0,0);break;
+case'cat':cat=id;document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.id==cat));showLocal();break;
+case'open':openM(id);break;case'close':$('#mo').hidden=true;break;
+case'fav':{const f=FOODS[id];if(D.fav[id])delete D.fav[id];else D.fav[id]=f;save();t.textContent=D.fav[id]?'★':'☆';toast(D.fav[id]?'Đã thêm vào yêu thích':'Đã bỏ yêu thích');if(page=='home')render();break}
+case'add':{const g=+$('#mg').value;if(!(g>0))return toast('Hãy nhập khối lượng lớn hơn 0');lastMeal=$('#mm').value;(D.log[vd]=D.log[vd]||[]).push({id:'e'+Date.now()+Math.random().toString(36).slice(2,5),fid:cur.id,name:cur.vi,k:cur.k,p:cur.p,c:cur.c,f:cur.f,g,meal:lastMeal,src:cur.src,status:cur.status,st:cur.st,me:cur.me});D.rec=[cur,...D.rec.filter(r=>r.id!=cur.id)].slice(0,12);$('#mo').hidden=true;toast('✅ Đã thêm '+cur.vi);refresh();break}
+case'inc':e.g=+(e.g+10).toFixed(1);refresh();break;
+case'dec':e.g=Math.max(1,+(e.g-10).toFixed(1));refresh();break;
+case'edit':{const v=parseFloat(String(prompt('Khối lượng mới (g):',e.g)).replace(',','.'));if(v>0){e.g=v;refresh()}break}
+case'del':{const r=t.closest('.it');r.style.opacity=0;r.style.transform='translateX(20px)';setTimeout(()=>{D.log[vd]=dayList().filter(x=>x.id!=id);refresh();toast('Đã xóa món')},200);break}
+case'today':vd=ds(new Date());render();toast('Đã chuyển sang hôm nay');break;
+case'clearday':if(confirm('Xóa toàn bộ món ăn của ngày này?')){delete D.log[vd];refresh()}break;
+case'sr':sr=+id;render();break;
+case'savekey':D.key=$('#key').value.trim();save();toast('Đã lưu API key');break;
+case'addcustom':{const n=$('#cn').value.trim(),k=+$('#ck').value;if(!n||!(k>=0)||$('#ck').value==='')return toast('Nhập tên món và kcal/100g');const g=+$('#cg').value,f={id:'C'+Date.now(),vi:n,en:'Tự nhập',cat:['custom'],k,p:+$('#cp').value||0,c:+$('#cc').value||0,f:+$('#cf').value||0,u:g>0?{'phần':g}:{},st:'-',me:'-',src:'Người dùng tự nhập',status:'usr'};D.custom.push(f);FOODS[f.id]=f;save();toast('Đã thêm "'+n+'" – tìm ở tab Tính calo');render();break}
+case'csv':{const c=x=>'"'+String(x).replace(/"/g,'""')+'"',r=[['Ngày','Bữa','Món','Khối lượng (g)','Calo','Protein','Carb','Béo','Nguồn','Trạng thái dữ liệu'].map(c).join(',')];Object.keys(D.log).sort().forEach(d=>D.log[d].forEach(e=>{const m=e.g/100;r.push([d,M.find(x=>x[0]==e.meal)[1],e.name,e.g,(e.k*m).toFixed(1),(e.p*m).toFixed(1),(e.c*m).toFixed(1),(e.f*m).toFixed(1),e.src,ST[e.status]].map(c).join(','))}));dl('nhat-ky-calo.csv',r.join('\n'),'text/csv');break}
+case'json':dl('nhat-ky-calo.json',JSON.stringify({log:D.log,fav:D.fav,custom:D.custom},null,1),'application/json');break;
+case'clearall':if(confirm('Xóa toàn bộ dữ liệu (nhật ký, yêu thích, món tự nhập, API key)?')){try{localStorage.removeItem('sct')}catch(x){}D=def();vd=ds(new Date());render();toast('Đã xóa toàn bộ dữ liệu')}break}});
+render();
+</script></body></html>
